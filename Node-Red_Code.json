@@ -1,0 +1,1073 @@
+[
+    {
+        "id": "cee4257bde1e6ae1",
+        "type": "tab",
+        "label": "Flow 5",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "eda3faae30b19466",
+        "type": "mqtt in",
+        "z": "cee4257bde1e6ae1",
+        "name": "MQTT: Raw LDR",
+        "topic": "JK/Sensors/LDR",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "c92a424f6e4103cd",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 40,
+        "wires": [
+            [
+                "be551d23279b31a1"
+            ]
+        ]
+    },
+    {
+        "id": "97466c2561593240",
+        "type": "mqtt in",
+        "z": "cee4257bde1e6ae1",
+        "name": "Get LED Count",
+        "topic": "JK/Sensors/LEDs",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "c92a424f6e4103cd",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 160,
+        "y": 120,
+        "wires": [
+            [
+                "73de5293bcb20e87"
+            ]
+        ]
+    },
+    {
+        "id": "a2da0c86fb006991",
+        "type": "mqtt in",
+        "z": "cee4257bde1e6ae1",
+        "name": "Get Env Condition",
+        "topic": "JK/Sensors/Condition",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "c92a424f6e4103cd",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 190,
+        "y": 260,
+        "wires": [
+            [
+                "58a85384224294a2"
+            ]
+        ]
+    },
+    {
+        "id": "73de5293bcb20e87",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Calculate Power & Energy",
+        "func": "// Get LED count from incoming message\nlet ledCount = Number(msg.payload) || 0;\n\n//led on time\ncontext.onTime = context.onTime || 0;\nif (ledCount > 0) {\n    context.onTime += 1; // seconds\n}\n\n// Each LED represents 20W in real life\nconst POWER_PER_LED = 20; // watts\n\n// Calculate power consumption\nlet power = ledCount * POWER_PER_LED; // Watts\n\n// Energy calculation (Watt-hour)\n// Assuming this function runs every 1 second\nlet intervalHours = 1 / 3600; // 1 second = 1/3600 hour\nlet energy = power * intervalHours; // Wh for this interval\n\n// Store cumulative energy in context\ncontext.energy = (context.energy || 0) + energy;\n\n// Set output payload\nmsg.payload = {\n    led_count: ledCount,\n    power_watts: power,\n    energy_wh: Number(context.energy.toFixed(3)),\n    on_time_sec: context.onTime\n};\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 370,
+        "y": 120,
+        "wires": [
+            [
+                "3e1bceefa5605931",
+                "d62f796a65374215",
+                "a40b6b886033fa2d"
+            ]
+        ]
+    },
+    {
+        "id": "3e1bceefa5605931",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Extract Energy Wh",
+        "func": "msg.payload = Number(msg.payload.energy_wh); // convert to number\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 630,
+        "y": 120,
+        "wires": [
+            [
+                "982312f32c00449c"
+            ]
+        ]
+    },
+    {
+        "id": "d62f796a65374215",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Extract Watts",
+        "func": "msg.payload = Number(msg.payload.power_watts);\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 650,
+        "y": 60,
+        "wires": [
+            [
+                "996f70472f06b2b0"
+            ]
+        ]
+    },
+    {
+        "id": "982312f32c00449c",
+        "type": "ui-gauge",
+        "z": "cee4257bde1e6ae1",
+        "name": "Gauge: Total Energy (Wh)",
+        "group": "401d6886b86b4016",
+        "order": 5,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Gauge: Total Energy (Wh)",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "Wh",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#5cd65c",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "4",
+                "color": "#ffc800",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "7",
+                "color": "#ea5353",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 0,
+        "max": "2",
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 910,
+        "y": 120,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "55210c41dfb8a398",
+        "type": "ui-text",
+        "z": "cee4257bde1e6ae1",
+        "group": "401d6886b86b4016",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "LED on time",
+        "label": "Lights On Duration : ",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "style": true,
+        "font": "Georgia,Georgia,serif",
+        "fontSize": "20",
+        "color": "#f7f7f7",
+        "wrapText": true,
+        "className": "value-text",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 870,
+        "y": 200,
+        "wires": [],
+        "icon": "font-awesome/fa-times-rectangle-o"
+    },
+    {
+        "id": "a40b6b886033fa2d",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Format LED On-Time",
+        "func": "msg.payload = msg.payload.on_time_sec + \" sec\"; // append units\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 640,
+        "y": 200,
+        "wires": [
+            [
+                "55210c41dfb8a398"
+            ]
+        ]
+    },
+    {
+        "id": "71eb48fba6c7d560",
+        "type": "mqtt in",
+        "z": "cee4257bde1e6ae1",
+        "name": "Fetch Store Data",
+        "topic": "JK/Sensors/LEDs",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "c92a424f6e4103cd",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 940,
+        "y": 280,
+        "wires": [
+            [
+                "ba22088e96ea2da8"
+            ]
+        ]
+    },
+    {
+        "id": "a5e7c814ea5a2d18",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Aggregate 2-Min Window",
+        "func": "// 1. Pull the summed data from flow memory\nlet windowEnergy = flow.get('windowEnergy') || 0;\nlet windowOnTime = flow.get('windowOnTime') || 0;\nlet ledTimeSum = flow.get('ledTimeSum') || 0;\n\n// 2. Calculate averages for this specific 2-minute window\nlet avgLedCount = windowOnTime > 0 ? (ledTimeSum / windowOnTime) : 0;\nlet avgPower = avgLedCount * 20;\n\n// 3. Get local timestamp (IST)\nlet now = new Date();\nlet localTime = new Date(now.getTime() + (5.5 * 60 * 60 * 1000)); \nlet timestamp = localTime.toISOString().replace('T', ' ').substring(0, 19);\n\n// 4. Create the final 2-minute report\nmsg.payload = {\n    timestamp: timestamp,\n    on_time_sec: windowOnTime,\n    avg_led_count: Number(avgLedCount.toFixed(2)),\n    avg_power_w: Number(avgPower.toFixed(2)),\n    energy_wh: Number(windowEnergy.toFixed(4)) // This is the 2-min sum\n};\n\n// 5. RESET flow variables to 0 for the next 2-minute block\nflow.set('windowEnergy', 0);\nflow.set('windowOnTime', 0);\nflow.set('ledTimeSum', 0);\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 430,
+        "y": 400,
+        "wires": [
+            [
+                "63542818ed5480cb",
+                "258642d20d1c554e"
+            ]
+        ]
+    },
+    {
+        "id": "9cbc3ccaf5652e81",
+        "type": "inject",
+        "z": "cee4257bde1e6ae1",
+        "name": "Inject",
+        "props": [],
+        "repeat": "120",
+        "crontab": "",
+        "once": false,
+        "onceDelay": "",
+        "topic": "",
+        "x": 190,
+        "y": 400,
+        "wires": [
+            [
+                "a5e7c814ea5a2d18"
+            ]
+        ]
+    },
+    {
+        "id": "9a0e8562e117b23e",
+        "type": "ui-chart",
+        "z": "cee4257bde1e6ae1",
+        "group": "6514d927e64b2f95",
+        "name": "Past 2 Minute Energy Consumption",
+        "label": "Past 2 Minute Energy Consumption",
+        "order": 5,
+        "chartType": "bar",
+        "category": "payload",
+        "categoryType": "msg",
+        "xAxisLabel": "Time",
+        "xAxisProperty": "timestamp",
+        "xAxisPropertyType": "msg",
+        "xAxisType": "category",
+        "xAxisFormat": "",
+        "xAxisFormatType": "auto",
+        "xmin": "",
+        "xmax": "",
+        "yAxisLabel": "Energy Used(Wh)",
+        "yAxisProperty": "payload",
+        "yAxisPropertyType": "msg",
+        "ymin": "0",
+        "ymax": "5",
+        "bins": 10,
+        "action": "append",
+        "stackSeries": false,
+        "pointShape": "circle",
+        "pointRadius": 4,
+        "showLegend": false,
+        "removeOlder": 1,
+        "removeOlderUnit": "3600",
+        "removeOlderPoints": "",
+        "colors": [
+            "#00ffe1",
+            "#ff0000",
+            "#ff0f0f",
+            "#a02c2c",
+            "#e14747",
+            "#d72828",
+            "#ff9494",
+            "#bc6767",
+            "#d5afaf"
+        ],
+        "textColor": [
+            "#666666"
+        ],
+        "textColorDefault": true,
+        "gridColor": [
+            "#e5e5e5"
+        ],
+        "gridColorDefault": true,
+        "width": 6,
+        "height": 8,
+        "className": "2minchart",
+        "interpolation": "linear",
+        "x": 1120,
+        "y": 400,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "358b94d5a016f089",
+        "type": "file",
+        "z": "cee4257bde1e6ae1",
+        "name": "store",
+        "filename": "C:\\Users\\SIC-LAB\\Desktop\\esp-32\\energy_log.csv",
+        "filenameType": "str",
+        "appendNewline": true,
+        "createDir": false,
+        "overwriteFile": "false",
+        "encoding": "utf8",
+        "x": 950,
+        "y": 460,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "b47e257502596cf4",
+        "type": "debug",
+        "z": "cee4257bde1e6ae1",
+        "name": "debug 7",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1080,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "ba22088e96ea2da8",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Buffer 2-Min Data",
+        "func": "// 1. Get LED count from MQTT\nlet ledCount = Number(msg.payload) || 0;\n\n// 2. Setup constants\nconst POWER_PER_LED = 20; // Watts\nconst intervalHours = 1 / 3600; // Assuming 1 second interval\n\n// 3. Calculate current Power and Energy\nlet power = ledCount * POWER_PER_LED;\nlet energy = power * intervalHours;\n\n// 4. Update TOTAL Lifetime Energy (Context-based)\ncontext.energy = (context.energy || 0) + energy;\ncontext.onTime = (context.onTime || 0) + (ledCount > 0 ? 1 : 0);\n\n// 5. Update 2-MINUTE WINDOW Energy (Flow-based)\n// We use 'flow' so the \"10 m\" node can grab these values\nlet windowEnergy = flow.get('windowEnergy') || 0;\nlet windowOnTime = flow.get('windowOnTime') || 0;\nlet ledTimeSum = flow.get('ledTimeSum') || 0;\n\nflow.set('windowEnergy', windowEnergy + energy);\nif (ledCount > 0) {\n    flow.set('windowOnTime', windowOnTime + 1);\n    flow.set('ledTimeSum', ledTimeSum + ledCount);\n}\n\n// 6. Prepare output for the live dashboard\nmsg.payload = {\n    led_count: ledCount,\n    power_watts: power,\n    energy_wh: Number(context.energy.toFixed(3)),\n    on_time_sec: context.onTime\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1210,
+        "y": 280,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "63542818ed5480cb",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Prepare CSV String",
+        "func": "// Prepares the string for the CSV file\nlet p = msg.payload;\nmsg.payload = `${p.timestamp},${p.on_time_sec},${p.avg_led_count},${p.energy_wh}`;\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 790,
+        "y": 460,
+        "wires": [
+            [
+                "358b94d5a016f089"
+            ]
+        ]
+    },
+    {
+        "id": "258642d20d1c554e",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Format Chart Data (IST)",
+        "func": "// 1️ Get energy value from incoming message\nmsg.payload = msg.payload.energy_wh;  // Y-axis value for chart\n\n// 2 Get current time in IST (UTC + 5:30)\nlet now = new Date();\nlet istOffset = 5.5 * 60 * 60 * 1000; // 5 hours 30 mins in milliseconds\nlet istTime = new Date(now.getTime() + istOffset);\n\n// 3️ Format time as \"HH:mm\" for X-axis\nlet hours = istTime.getUTCHours().toString().padStart(2, '0');\nlet minutes = istTime.getUTCMinutes().toString().padStart(2, '0');\nmsg.timestamp = `${hours}:${minutes}`; // X-axis label\n\n// 4️ Return the message\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 790,
+        "y": 380,
+        "wires": [
+            [
+                "b47e257502596cf4",
+                "9a0e8562e117b23e"
+            ]
+        ]
+    },
+    {
+        "id": "996f70472f06b2b0",
+        "type": "ui-gauge",
+        "z": "cee4257bde1e6ae1",
+        "name": "Gauge: Current Power (W)",
+        "group": "401d6886b86b4016",
+        "order": 4,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Gauge: Current Power (W)",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "Watt",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#5cd65c",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "4",
+                "color": "#ffc800",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "7",
+                "color": "#ea5353",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 0,
+        "max": "80",
+        "sizeThickness": 16,
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 980,
+        "y": 60,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "be551d23279b31a1",
+        "type": "ui-text",
+        "z": "cee4257bde1e6ae1",
+        "group": "401d6886b86b4016",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "name": "LDR value",
+        "label": "LDR value : ",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "style": true,
+        "font": "Georgia,Georgia,serif",
+        "fontSize": "20",
+        "color": "#f5f0f0",
+        "wrapText": true,
+        "className": "value-text",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 390,
+        "y": 40,
+        "wires": [],
+        "icon": "font-awesome/fa-times-rectangle-o"
+    },
+    {
+        "id": "58a85384224294a2",
+        "type": "ui-gauge",
+        "z": "cee4257bde1e6ae1",
+        "name": "Light condition",
+        "group": "401d6886b86b4016",
+        "order": 3,
+        "value": "payload",
+        "valueType": "msg",
+        "width": 3,
+        "height": 3,
+        "gtype": "gauge-half",
+        "gstyle": "needle",
+        "title": "Light Condition",
+        "alwaysShowTitle": false,
+        "floatingTitlePosition": "top-left",
+        "units": "",
+        "icon": "",
+        "prefix": "",
+        "suffix": "",
+        "segments": [
+            {
+                "from": "0",
+                "color": "#5cd65c",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "40",
+                "color": "#ffc800",
+                "text": "",
+                "textType": "label"
+            },
+            {
+                "from": "70",
+                "color": "#ea5353",
+                "text": "",
+                "textType": "label"
+            }
+        ],
+        "min": 0,
+        "max": "100",
+        "sizeThickness": "10",
+        "sizeGap": 4,
+        "sizeKeyThickness": 8,
+        "styleRounded": true,
+        "styleGlow": false,
+        "className": "",
+        "x": 520,
+        "y": 260,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "145e35ffb5da7df9",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Billing Logic",
+        "func": "// Constants\nconst COST_PER_UNIT = 5.00; // ₹ per kWh\n\n// 1. Get current data from the previous node\nlet energy_wh = msg.payload.energy_wh || 0;\n\n// 2. Convert to Units (kWh)\nlet total_kwh = (energy_wh / 1000);\n\n// 3. Calculate Total Cost\nlet total_bill = total_kwh * COST_PER_UNIT;\n\n// 4. Create the Billing Payload\nmsg.payload = {\n    units: total_kwh,\n    bill: total_bill.toFixed(2),\n    rate: COST_PER_UNIT,\n    currency: \"₹\"\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 870,
+        "y": 620,
+        "wires": [
+            [
+                "b6797ca4e2635191",
+                "d9023acd3b67656c",
+                "b039066a8f2f0117",
+                "a2da8c115833f981",
+                "fd934be67488bb1b"
+            ]
+        ]
+    },
+    {
+        "id": "90a4b2c9da86e2d8",
+        "type": "ui-text",
+        "z": "cee4257bde1e6ae1",
+        "group": "6514d927e64b2f95",
+        "order": 3,
+        "width": 0,
+        "height": 0,
+        "name": "Bill Display",
+        "label": "Bill Display : ",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "style": true,
+        "font": "Georgia,Georgia,serif",
+        "fontSize": "20",
+        "color": "#ffffff",
+        "wrapText": true,
+        "className": "value-text",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 1470,
+        "y": 620,
+        "wires": []
+    },
+    {
+        "id": "d9023acd3b67656c",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Current Bill",
+        "func": "// 1. Convert the number to a string and add \"Rs.\" prefix\n// Example: 12.50 -> \"Rs. 12.50\"\nmsg.payload = \"Rs. \" + msg.payload.bill;\n\n// 2. Return the formatted string\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1150,
+        "y": 620,
+        "wires": [
+            [
+                "90a4b2c9da86e2d8"
+            ]
+        ]
+    },
+    {
+        "id": "18a36cc9a9cab8a0",
+        "type": "ui-text",
+        "z": "cee4257bde1e6ae1",
+        "group": "6514d927e64b2f95",
+        "order": 2,
+        "width": 0,
+        "height": 0,
+        "name": "Meter Reading",
+        "label": "Meter Reading : ",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "style": true,
+        "font": "Georgia,Georgia,serif",
+        "fontSize": "20",
+        "color": "#ffffff",
+        "wrapText": true,
+        "className": "value-text",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 1480,
+        "y": 780,
+        "wires": []
+    },
+    {
+        "id": "b039066a8f2f0117",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Meter Reading",
+        "func": "// 1. Convert the number to a string and append the word \"units\"\n// Example: 0.1234 -> \"0.1234 units\"\nmsg.payload = msg.payload.units.toString() + \" units\";\n\n// 2. Return the updated message\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1180,
+        "y": 780,
+        "wires": [
+            [
+                "18a36cc9a9cab8a0"
+            ]
+        ]
+    },
+    {
+        "id": "ad59e3f42fe690fb",
+        "type": "file in",
+        "z": "cee4257bde1e6ae1",
+        "name": "Read csv",
+        "filename": "C:\\Users\\SIC-LAB\\Desktop\\esp-32\\energy_log.csv",
+        "filenameType": "str",
+        "format": "utf8",
+        "chunk": false,
+        "sendError": false,
+        "encoding": "none",
+        "allProps": false,
+        "x": 300,
+        "y": 620,
+        "wires": [
+            [
+                "1b0706816740b30a"
+            ]
+        ]
+    },
+    {
+        "id": "9d2927fb950fa00e",
+        "type": "inject",
+        "z": "cee4257bde1e6ae1",
+        "name": "Inject",
+        "props": [],
+        "repeat": "1",
+        "crontab": "",
+        "once": true,
+        "onceDelay": 0.1,
+        "topic": "",
+        "x": 170,
+        "y": 620,
+        "wires": [
+            [
+                "ad59e3f42fe690fb"
+            ]
+        ]
+    },
+    {
+        "id": "1b0706816740b30a",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Extractor",
+        "func": "// 1. Split the CSV text into individual lines\nlet lines = msg.payload.trim().split(\"\\n\");\n\nif (lines.length > 0) {\n    // 2. Get the very last line (most recent record)\n    let lastLine = lines[lines.length - 1];\n    \n    // 3. Convert CSV line into an array\n    let columns = lastLine.split(\",\");\n    \n    // 4. Find the Energy Wh column. \n    // If your CSV is: Timestamp, LED_Count, Energy_Wh... then it's index [2]\n    let recoveredWh = parseFloat(columns[3]);\n\n    if (!isNaN(recoveredWh)) {\n        // 5. Send this back to the main logic\n        msg.payload = recoveredWh;\n        msg.restore = true; // This flag tells the next node \"Don't add, just set\"\n        return msg;\n    }\n}\nreturn null;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 480,
+        "y": 620,
+        "wires": [
+            [
+                "3592ae257f231dc8",
+                "ce58badbaf41a703"
+            ]
+        ]
+    },
+    {
+        "id": "3592ae257f231dc8",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "core logic",
+        "func": "// 1. RECOVERY LOGIC\nif (msg.restore === true) {\n    // Save the CSV value into memory\n    let restoredWh = Number(msg.payload) || 0;\n    context.set(\"energy\", restoredWh);\n\n    node.status({ fill: \"blue\", shape: \"dot\", text: \"Restored: \" + restoredWh + \" Wh\" });\n\n    // INSTEAD OF return null, format and send it forward!\n    msg.payload = {\n        power_w: 0, // No live power during restoration\n        energy_wh: restoredWh\n    };\n    return msg;\n}\n\n// 2. LIVE CALCULATION (Triggered by ESP32 pulses)\nlet ledCount = Number(msg.payload) || 0;\nlet energy = context.get(\"energy\") || 0;\n\nconst POWER_PER_LED = 20;\nlet power = ledCount * POWER_PER_LED;\nlet energyThisStep = power * (1 / 3600);\n\nenergy += energyThisStep;\ncontext.set(\"energy\", energy);\n\nnode.status({ fill: \"green\", shape: \"dot\", text: \"Total: \" + energy.toFixed(2) + \" Wh\" });\n\nmsg.payload = {\n    power_w: power,\n    energy_wh: Number(energy.toFixed(3))\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 640,
+        "y": 620,
+        "wires": [
+            [
+                "145e35ffb5da7df9",
+                "b8553139d647fa75"
+            ]
+        ]
+    },
+    {
+        "id": "b6797ca4e2635191",
+        "type": "ui-template",
+        "z": "cee4257bde1e6ae1",
+        "group": "6514d927e64b2f95",
+        "page": "",
+        "ui": "",
+        "name": "Template",
+        "order": 1,
+        "width": 0,
+        "height": 0,
+        "head": "",
+        "format": "<template>\n    <v-card class=\"pa-4 billing-card\" elevation=\"8\">\n        <v-card-title class=\"d-flex align-center header-text\">\n            <v-icon start color=\"white\">mdi-calculator</v-icon>\n            Energy Bill Summary\n        </v-card-title>\n        \n        <v-list lines=\"two\">\n            <!-- <v-list-item>\n                <template v-slot:prepend>\n                    <v-icon color=\"blue\">mdi-counter</v-icon>\n                </template>\n                <v-list-item-title class=\"label-text\">Meter Reading</v-list-item-title>\n                <v-list-item-subtitle class=\"value-text\">\n                    {{ Number(msg.payload.units || 0).toFixed(4) }} units\n                </v-list-item-subtitle>\n            </v-list-item> -->\n\n            <!-- <v-list-item>\n                <template v-slot:prepend>\n                    <v-icon color=\"green\">mdi-cash</v-icon>\n                </template>\n                <v-list-item-title class=\"label-text\">Current Bill</v-list-item-title>\n                <v-list-item-subtitle class=\"value-text highlight\">\n                    Rs. {{ Number(msg.payload.bill || 0).toFixed(2) }}\n                </v-list-item-subtitle>\n            </v-list-item> -->\n\n            <v-divider class=\"my-2\"></v-divider>\n\n            <!-- <v-list-item>\n                <template v-slot:prepend>\n                    <v-icon color=\"red\">mdi-trending-up</v-icon>\n                </template>\n                <v-list-item-title class=\"label-text\">30-Day Projection</v-list-item-title>\n                <v-list-item-subtitle class=\"value-text proj-text\">\n                    Rs. {{ (Number(msg.payload.bill || 0) * 30).toFixed(2) }}\n                </v-list-item-subtitle>\n            </v-list-item> -->\n        </v-list>\n    </v-card>\n</template>\n\n<style>\n    .billing-card { border-radius: 15px !important; background-color: #ffffff !important; }\n    .header-text { background: #00233d; color: white; border-radius: 8px; padding: 10px; }\n    .label-text { font-weight: 500; color: #555; }\n    .value-text { font-size: 1.2rem;padding: 10px; background: #00233d; !important; font-weight: 700 !important; color: white !important; }\n    .highlight { color: #2e7d32 !important; }\n    .proj-text { color: #d32f2f !important; }\n    .2minchart { background: #D4c9c9; color: white; border-radius: 8px; padding: 10px; }\n</style>",
+        "storeOutMessages": true,
+        "passthru": true,
+        "resendOnRefresh": true,
+        "templateScope": "local",
+        "className": "",
+        "x": 960,
+        "y": 760,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "b8553139d647fa75",
+        "type": "debug",
+        "z": "cee4257bde1e6ae1",
+        "name": "debug 9",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 780,
+        "y": 700,
+        "wires": []
+    },
+    {
+        "id": "a2da8c115833f981",
+        "type": "debug",
+        "z": "cee4257bde1e6ae1",
+        "name": "debug 10",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 1140,
+        "y": 560,
+        "wires": []
+    },
+    {
+        "id": "ce58badbaf41a703",
+        "type": "debug",
+        "z": "cee4257bde1e6ae1",
+        "name": "debug 11",
+        "active": false,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "true",
+        "targetType": "full",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 660,
+        "y": 540,
+        "wires": []
+    },
+    {
+        "id": "e282500c56a089eb",
+        "type": "ui-text",
+        "z": "cee4257bde1e6ae1",
+        "group": "6514d927e64b2f95",
+        "order": 4,
+        "width": 0,
+        "height": 0,
+        "name": "Bill Display Expected",
+        "label": "Expected Expenditure for next 30 days :  ",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "style": true,
+        "font": "Georgia,Georgia,serif",
+        "fontSize": "20",
+        "color": "#ffffff",
+        "wrapText": true,
+        "className": "value-text",
+        "value": "payload",
+        "valueType": "msg",
+        "x": 1520,
+        "y": 700,
+        "wires": []
+    },
+    {
+        "id": "fd934be67488bb1b",
+        "type": "function",
+        "z": "cee4257bde1e6ae1",
+        "name": "Current Bill Expected",
+        "func": "// 1. Convert the number to a string and add \"Rs.\" prefix\n// Example: 12.50 -> \"Rs. 12.50\"\nlet var1=msg.payload.bill;\nmsg.payload = \"Rs. \" + (var1*30*30*24);\n\n// 2. Return the formatted string\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1200,
+        "y": 700,
+        "wires": [
+            [
+                "e282500c56a089eb"
+            ]
+        ]
+    },
+    {
+        "id": "c92a424f6e4103cd",
+        "type": "mqtt-broker",
+        "name": "EMQX server",
+        "broker": "broker.emqx.io",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "401d6886b86b4016",
+        "type": "ui-group",
+        "name": "Live Power Monitor",
+        "page": "e8a37e73760fdf8f",
+        "width": "6",
+        "height": "6",
+        "order": 1,
+        "showTitle": true,
+        "className": "",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "6514d927e64b2f95",
+        "type": "ui-group",
+        "name": "Billing & Analytics",
+        "page": "47ed37be79b56bc8",
+        "width": "6",
+        "height": "1",
+        "order": 1,
+        "showTitle": true,
+        "className": "2minchart",
+        "visible": "true",
+        "disabled": "false",
+        "groupType": "default"
+    },
+    {
+        "id": "e8a37e73760fdf8f",
+        "type": "ui-page",
+        "name": "Live Power Monitor",
+        "ui": "c135d9b44c6221f2",
+        "path": "/mypage3",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "368aa0aed165ecfc",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "order": 2,
+        "className": "",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "47ed37be79b56bc8",
+        "type": "ui-page",
+        "name": "Billing & Analytics",
+        "ui": "c135d9b44c6221f2",
+        "path": "/page2",
+        "icon": "home",
+        "layout": "grid",
+        "theme": "368aa0aed165ecfc",
+        "breakpoints": [
+            {
+                "name": "Default",
+                "px": "0",
+                "cols": "3"
+            },
+            {
+                "name": "Tablet",
+                "px": "576",
+                "cols": "6"
+            },
+            {
+                "name": "Small Desktop",
+                "px": "768",
+                "cols": "9"
+            },
+            {
+                "name": "Desktop",
+                "px": "1024",
+                "cols": "12"
+            }
+        ],
+        "order": 1,
+        "className": "statistics",
+        "visible": "true",
+        "disabled": "false"
+    },
+    {
+        "id": "c135d9b44c6221f2",
+        "type": "ui-base",
+        "name": "",
+        "path": "/dashboard",
+        "appIcon": "",
+        "includeClientData": true,
+        "acceptsClientConfig": [
+            "ui-notification",
+            "ui-control"
+        ],
+        "showPathInSidebar": false,
+        "headerContent": "page",
+        "navigationStyle": "default",
+        "titleBarStyle": "default",
+        "showReconnectNotification": true,
+        "notificationDisplayTime": 1,
+        "showDisconnectNotification": true,
+        "allowInstall": false
+    },
+    {
+        "id": "368aa0aed165ecfc",
+        "type": "ui-theme",
+        "name": "Default Theme",
+        "colors": {
+            "surface": "#1d3023",
+            "primary": "#0094ce",
+            "bgPage": "#f7f9fc",
+            "groupBg": "#0d1e3b",
+            "groupOutline": "#ffffff"
+        },
+        "sizes": {
+            "density": "comfortable",
+            "pagePadding": "20px",
+            "groupGap": "12px",
+            "groupBorderRadius": "4px",
+            "widgetGap": "30px"
+        }
+    },
+    {
+        "id": "e694056121e57a55",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "@flowfuse/node-red-dashboard": "1.29.0"
+        }
+    }
+]
